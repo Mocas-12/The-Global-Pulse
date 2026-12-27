@@ -93,7 +93,7 @@ describe('WorldEngine: 基础数据', () => {
     expect(c).toBeTruthy()
     expect(c.population).toBe(1000000)
     expect(c.birthRate).toBeCloseTo(e.avgBirthRate, 10)
-    expect(c.dataYear).toBeNull()
+    expect(c.populationYear).toBeNull()
   })
 
   it('ISO3 别名: KOS 映射到世界银行代码 XKX', () => {
@@ -121,9 +121,11 @@ describe('加权选择 _pick', () => {
   })
 })
 
-// 基数为 2024 年中估计, 从该时刻起按当前净增速率连续累加
-const MID_2024 = Date.UTC(2024, 6, 1)
-const expectedPop = (e) => e.worldPopulation + ((Date.now() - MID_2024) / 1000) * e.netPerSec
+// 各国基数为其数据年份的年中估计, 从该时刻起按净增速率连续累加
+const midYear = (y) => Date.UTC(y, 6, 1)
+const expectedPop = (e) => Object.values(e.countries).reduce((sum, c) => (
+  sum + c.population + ((Date.now() - midYear(c.populationYear)) / 1000) * (c.birthsPerSec - c.deathsPerSec)
+), 0)
 
 describe('时间积分 _tick', () => {
   it('今日/今年读数 = 速率 × 经过秒数', () => {
@@ -177,9 +179,10 @@ describe('时间积分 _tick', () => {
     const e = new WorldEngine()
     const before = e.snapshot().worldPopulation
     const c = e.countries.IND
-    c.populationYear = 2023 // 基数早一年 → 多累加一年(2023-07 至 2024-07 共 366 天)净增
+    const year = c.populationYear
+    c.populationYear = year - 1 // 基数早一年 → 多累加一年净增
     e._recomputeWorld()
-    const extra = 366 * 86400 * (c.birthsPerSec - c.deathsPerSec)
+    const extra = ((midYear(year) - midYear(year - 1)) / 1000) * (c.birthsPerSec - c.deathsPerSec)
     expect(Math.abs(e._tick().worldPopulation - before - extra)).toBeLessThan(2)
   })
 })
@@ -275,6 +278,22 @@ describe('时间轴回放 setSeries / setViewYear', () => {
     expect(e.countries.CHN.birthsPerSec).toBeCloseTo((8.5e8 * cbr75) / 1000 / 31557600, 8)
     expect(e.countries.CHN.deathsPerSec).toBeCloseTo((8.5e8 * cdr75) / 1000 / 31557600, 8)
     expect(e.countries.IND.birthsPerSec).toBeCloseTo((6.75e8 * 35) / 1000 / 31557600, 8)
+  })
+
+  it('回放时"今日"= 该年速率 × 当日秒数, 与国家榜单同一口径', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date(2026, 5, 15, 12, 0, 0))
+    const e = new WorldEngine()
+    e.setSeries(SERIES)
+    e.setViewYear(1975)
+    const s = e.snapshot()
+    expect(s.daySec).toBe(43200)
+    expect(s.birthsToday).toBe(Math.floor(43200 * e.birthsPerSec))
+    expect(s.deathsToday).toBe(Math.floor(43200 * e.deathsPerSec))
+    // 正午 = 全年数字的 0.5/365.25
+    expect(s.birthsToday / s.birthsYear).toBeCloseTo(0.5 / 365.25, 7)
+    const listed = e.topByBirths(Infinity).reduce((sum, c) => sum + c.birthsToday, 0)
+    expect(Math.abs(s.birthsToday - listed)).toBeLessThanOrEqual(Object.keys(e.countries).length)
   })
 
   it('回放边界年取端点值; 越界年钳制', () => {

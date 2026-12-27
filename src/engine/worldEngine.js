@@ -1,5 +1,5 @@
-// worldEngine.js — 基于真实数据(世界银行 2024)的全球人口实时推演引擎
-// 数据来源: World Bank SP.POP.TOTL / SP.DYN.CBRT.IN / SP.DYN.CDRT.IN (2024)
+// worldEngine.js — 基于真实数据(世界银行最新年份)的全球人口实时推演引擎
+// 数据来源: World Bank SP.POP.TOTL / SP.DYN.CBRT.IN / SP.DYN.CDRT.IN (各国最新值)
 import WB from '../data/worldBankData.json'
 
 const SEC_PER_YEAR = 31557600 // 365.25 天
@@ -11,6 +11,9 @@ const midYear = (year) => Date.UTC(year, 6, 1)
 
 // 未注明年份的兜底地区按数据集最新年份处理
 const LATEST_POP_YEAR = Math.max(...Object.values(WB).map((d) => d.populationYear))
+
+// 出生/死亡率的最新年份(世界银行通常比人口晚发布), 供界面文案标注
+export const RATE_YEAR = Math.max(...Object.values(WB).map((d) => d.rateYear || 0))
 
 // Natural Earth 代码 -> 世界银行代码
 const ISO3_ALIAS = { KOS: 'XKX' }
@@ -59,7 +62,7 @@ function buildCountries() {
       populationYear: d.populationYear,
       birthRate: d.birthRate, // ‰/年
       deathRate: d.deathRate, // ‰/年
-      dataYear: d.rateYear || d.populationYear,
+      rateYear: d.rateYear,
       birthsPerSec: (d.population * (d.birthRate || 0) / 1000) / SEC_PER_YEAR,
       deathsPerSec: (d.population * (d.deathRate || 0) / 1000) / SEC_PER_YEAR,
     }
@@ -152,7 +155,7 @@ export class WorldEngine {
       dps += c.deathsPerSec
       // 各国基数年份可能不同, 先按净增速率统一推到同一参考时刻
       popAtRef += c.population
-        + (c.birthsPerSec - c.deathsPerSec) * (refTime - midYear(c.populationYear)) / 1000
+        + (c.birthsPerSec - c.deathsPerSec) * (refTime - midYear(c.populationYear ?? LATEST_POP_YEAR)) / 1000
       list.push(c)
     }
     this.worldPopulation = pop // 各国基数之和(未推演), 用于占比
@@ -202,9 +205,9 @@ export class WorldEngine {
         this.countries[iso3] = {
           iso3, nameZh: zh, nameEn: en, nameJa: ja,
           population: pop,
-          populationYear: LATEST_POP_YEAR,
+          populationYear: null,
           birthRate: this.avgBirthRate, deathRate: this.avgDeathRate,
-          dataYear: null,
+          rateYear: null,
           birthsPerSec: (pop / 1000) * this.avgBirthRate / SEC_PER_YEAR,
           deathsPerSec: (pop / 1000) * this.avgDeathRate / SEC_PER_YEAR,
         }
@@ -383,8 +386,8 @@ export class WorldEngine {
         worldPopulation: this._worldPopOverride,
         birthsYear: Math.floor(by),
         deathsYear: Math.floor(dy),
-        birthsToday: Math.floor(by * daySec / 86400000),
-        deathsToday: Math.floor(dy * daySec / 86400000),
+        birthsToday: Math.floor(daySec * this.birthsPerSec),
+        deathsToday: Math.floor(daySec * this.deathsPerSec),
         birthsPerSec: this.birthsPerSec,
         deathsPerSec: this.deathsPerSec,
         netPerSec: this.birthsPerSec - this.deathsPerSec,
@@ -422,7 +425,8 @@ export class WorldEngine {
       iso3,
       name: { zh: c.nameZh, en: c.nameEn, ja: c.nameJa },
       population: c.population,
-      dataYear: c.dataYear,
+      populationYear: c.populationYear,
+      rateYear: c.rateYear,
       birthRate: c.birthRate,
       deathRate: c.deathRate,
       rank: c.rank,

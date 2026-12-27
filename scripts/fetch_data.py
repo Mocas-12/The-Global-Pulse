@@ -13,6 +13,7 @@ import socket
 import sys
 import time
 import urllib.request
+from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -126,11 +127,13 @@ IND = {
     'SP.DYN.CBRT.IN': 'birthRate',   # per 1000 per year
     'SP.DYN.CDRT.IN': 'deathRate',   # per 1000 per year
 }
+# 截止年取当前年, 尚未发布的年份返回空值并被跳过, 各国随后取各自最新值
+WB_YEAR_MIN, WB_YEAR_MAX = 2015, datetime.now(timezone.utc).year
 wb = {}
 for iso_code, field in IND.items():
     print('== WB indicator', iso_code, '==')
     url = (f'https://api.worldbank.org/v2/country/all/indicator/{iso_code}'
-           '?format=json&per_page=20000&date=2015:2024')
+           f'?format=json&per_page=20000&date={WB_YEAR_MIN}:{WB_YEAR_MAX}')
     raw = http_get(url)
     arr = json.loads(raw.decode('utf-8'))
     rows = arr[1] if len(arr) > 1 else []

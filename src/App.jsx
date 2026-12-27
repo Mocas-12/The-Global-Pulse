@@ -1,9 +1,9 @@
 // App.jsx — The Global Pulse · 全球人口脉搏
-// 真实国界(Natural Earth) + 真实数据(世界银行 2024) + 实时推演
+// 真实国界(Natural Earth) + 真实数据(世界银行) + 实时推演
 // 视觉: NASA 昼/夜贴图 + 实时太阳晨昏线 + 大气散射 + 云层 + 星空 + 涟漪脉冲
 // three/globe.gl 等重型依赖经 globeScene 动态加载, 首屏只渲染轻量外壳
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { worldEngine, DEATH_CAUSES, REFERENCE_FACTS } from './engine/worldEngine'
+import { worldEngine, RATE_YEAR, DEATH_CAUSES, REFERENCE_FACTS } from './engine/worldEngine'
 import { scaleAnalogy } from './humanize'
 import { LINES, PAUSE, MILESTONES, fill } from './voice'
 import { T, LANGS } from './i18n'
@@ -290,9 +290,9 @@ export function StatsPanel({ snap, lang, instant, viewYear, onHoverCountry, onSe
       </button>
       {showMethod && (
         <div className="method-box m-hide">
-          <p>{t.methodBody}</p>
+          <p>{t.methodBody.replace('{year}', RATE_YEAR)}</p>
           <div className="trust-title">{t.trustRealTitle}</div>
-          <ul>{t.trustReal.map((s) => <li key={s}>{s}</li>)}</ul>
+          <ul>{t.trustReal.map((s) => <li key={s}>{s.replace('{year}', RATE_YEAR)}</li>)}</ul>
           <div className="trust-title">{t.trustSimTitle}</div>
           <ul>{t.trustSim.map((s) => <li key={s}>{s}</li>)}</ul>
           <div className="trust-title">{t.sourcesLabel}</div>
@@ -309,6 +309,13 @@ export function StatsPanel({ snap, lang, instant, viewYear, onHoverCountry, onSe
 }
 
 // ————————————————————————————— 国家详情卡 —————————————————————————————
+// 人口与出生/死亡率的数据年份可能不同, 不同时分别标注
+function dataYearText(c, t) {
+  if (c.populationYear == null) return '—'
+  if (c.rateYear == null || c.rateYear === c.populationYear) return String(c.populationYear)
+  return `${t.popLabel} ${c.populationYear} · ${t.ratesLabel} ${c.rateYear}`
+}
+
 export function CountryCard({ detail, lang, onClose }) {
   const t = T[lang]
   const c = detail
@@ -378,7 +385,7 @@ export function CountryCard({ detail, lang, onClose }) {
           <span className="card-value">{(c.worldBirthShare * 100).toFixed(2)}%</span>
         </div>
       </div>
-      <div className="card-foot">{t.dataYear}: {c.dataYear ?? '—'} · World Bank</div>
+      <div className="card-foot">{t.dataYear}: {dataYearText(c, t)} · World Bank</div>
     </div>
   )
 }

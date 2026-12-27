@@ -127,7 +127,8 @@ describe('CountryCard 国家详情卡', () => {
     iso3: 'CHN',
     name: { zh: '中国', en: 'China', ja: null },
     population: 1_410_000_000,
-    dataYear: 2024,
+    populationYear: 2025,
+    rateYear: 2024,
     birthRate: 6.4,
     deathRate: 7.6,
     rank: 2,
@@ -145,7 +146,7 @@ describe('CountryCard 国家详情卡', () => {
     const onClose = vi.fn()
     render(<CountryCard detail={detail} lang="zh" onClose={onClose} />)
     expect(document.querySelector('.card-name').textContent).toBe('中国')
-    expect(document.querySelector('.card-foot').textContent).toContain('2024')
+    expect(document.querySelector('.card-foot').textContent).toContain('人口 2025 · 出生/死亡率 2024')
     fireEvent.click(document.querySelector('.card-close'))
     expect(onClose).toHaveBeenCalledTimes(1)
   })

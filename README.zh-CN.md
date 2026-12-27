@@ -12,7 +12,7 @@
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev)
 [![Vite](https://img.shields.io/badge/Vite-7-646CFF?logo=vite&logoColor=white)](https://vite.dev)
 [![Three.js](https://img.shields.io/badge/Three.js-183-000?logo=threedotjs&logoColor=white)](https://threejs.org)
-[![Data](https://img.shields.io/badge/数据-世界银行_2024-00b0ff)](https://data.worldbank.org/)
+[![Data](https://img.shields.io/badge/数据-世界银行_最新-00b0ff)](https://data.worldbank.org/)
 [![Borders](https://img.shields.io/badge/边界-Natural_Earth-2affb4)](https://www.naturalearthdata.com/)
 
 **[🌐 在线访问（GitHub Pages）](https://mocas-12.github.io/The-Global-Pulse/)**
@@ -44,9 +44,9 @@
 - 🌍 **真实地球** — NASA Blue Marble 4K 昼面贴图 + Black Marble 夜面城市灯光 + 云层与大气散射辉光，公版影像本地化、无外网依赖
 - ☀️ **实时昼夜晨昏线** — 由真实 UTC 时间推算太阳直射点，自定义着色器逐帧渲染昼夜过渡、晨昏暖橙余晖与海面太阳耀斑，此刻哪里是白天一目了然
 - 🗺️ **真实国界** — Natural Earth 110m 行政边界，177 个国家/地区精确轮廓渲染，人口对数淡着色、悬停高亮浮起
-- 📊 **真实数据** — 世界银行 2024 年人口 / 粗出生率 / 粗死亡率（SP.POP.TOTL / SP.DYN.CBRT.IN / SP.DYN.CDRT.IN），覆盖 217 个经济体
+- 📊 **真实数据** — 世界银行最新年份的人口 / 粗出生率 / 粗死亡率（SP.POP.TOTL / SP.DYN.CBRT.IN / SP.DYN.CDRT.IN），覆盖 217 个经济体
 - 💓 **实时推演** — 按各国真实比率逐秒推演全球出生 / 死亡 / 净增长，脉冲以闪光 + 涟漪冲击波的形式落点在**真实国境内**，并向真实人口稠密的城市聚拢
-- ⏳ **时间轴回放** — 基于 UN WPP 真实历史序列（1950 → 2024，经 Our World in Data 整理），拖动或自动播放：世界人口、出生/死亡率、脉冲速率与国家出生排名随真实历史变化，看婴儿潮与光带迁移
+- ⏳ **时间轴回放** — 基于 UN WPP 真实历史序列（1950 → 2023，经 Our World in Data 整理），拖动或自动播放：世界人口、出生/死亡率、脉冲速率与国家出生排名随真实历史变化，看婴儿潮与光带迁移
 - 🔗 **人性化细节** — "自你打开本页"净增数自动换算人类尺度（教室 / 学校 / 邮轮 / 城市）；选中国家可一键复制分享链接，打开即飞往该国
 - 🛰 **实时图层** — ISS 实时轨道（CelesTrak TLE 逐秒解算，右下角显示真实高度与速度），免密钥
 - 🎞 **传感器风格** — 数字键 1-4 切换 标准 / 夜视 NVG / 热成像 FLIR / 黑白 Noir（GLSL 后处理，致敬 OSINT 情报视图）
@@ -82,7 +82,7 @@ flowchart LR
 ```
 
 1. **数据管道**：`scripts/fetch_data.py` 下载 Natural Earth 最新国界 GeoJSON 与城市点位，并拉取世界银行三项指标 2015 年以来全部数据、取各国最新值，另取 UN WPP 历史序列（1950–2023，经 Our World in Data）
-2. **实时推演**：以世界银行年度粗出生率 / 死亡率为速率，从当日零点 / 年初起积分得到"今日 / 今年"数字；世界人口以各国 2024 年中估计值之和（约 81.5 亿）为基数，从 2024 年 7 月 1 日起连续累加净增，跨年不归零
+2. **实时推演**：以世界银行年度粗出生率 / 死亡率为速率，从当日零点 / 年初起积分得到"今日 / 今年"数字；世界人口以各国最新年中估计值之和为基数，从数据年份的 7 月 1 日起连续累加净增，跨年不归零
 3. **落点采样**：脉冲光点按各国出生 / 死亡率加权选国，再在国家内按城市人口加权选点、高斯散布（溢出国界自动收缩半径重试），并保留两成均匀采样代表乡村人口
 4. **渲染交互**：globe.gl + three.js 按需异步加载（`src/engine/globeScene.js`，与数据下载并行）；`src/engine/globeFX.js` 提供自定义着色器 —— 依低精度天文算法（±0.01°）由 UTC 实时推算太阳直射点，逐帧混合昼/夜贴图、海面高光与大气散射；白天贴图先到先渲染，夜灯/云层就绪后渐入；点击国家相机飞往并弹出详情卡片
 5. **生成式背景音乐**：Web Audio 实时合成轻快音乐盒（四和弦垫 + 五声音阶拨弦），无任何音频文件
@@ -103,7 +103,7 @@ The-Global-Pulse/
 │   ├── engine/globeFX.js    # 视觉引擎：昼夜光照 / 大气 / 云层 / 星空 / 涟漪着色器
 │   ├── engine/globeScene.js # 地球场景：初始化 / 开场动画 / 渲染循环（按需异步加载）
 │   ├── audio/audioEngine.js # Web Audio 合成音效
-│   ├── data/worldBankData.json # 世界银行 2024 指标（由脚本生成）
+│   ├── data/worldBankData.json # 世界银行最新指标（由脚本生成）
 │   ├── i18n.js              # 三语文案
 │   ├── voice.js             # 页面的"声音": 轮换诗 / 静默时刻 / 里程碑低语
 │   ├── humanize.js          # 会话净增数的人类尺度换算
@@ -143,13 +143,13 @@ npm run dev        # 开发：http://localhost:5173
 | `npm run preview` | 本地预览构建产物 |
 | `python scripts/fetch_data.py` | 重新拉取国界与世界银行数据（需 Python 3） |
 
-> 推送（push）到 `main` 分支后，GitHub Actions 依次执行 lint → 单测 → E2E → 构建，全部通过才发布到 GitHub Pages。另有每 6 小时对线上站点跑冒烟测试的拨测工作流（失败邮件通知），以及每月 3 日自动重跑数据管道、有变更时自动开 PR 的工作流。
+> 每个 PR 会自动运行同样的检查，但不发布。推送（push）到 `main` 分支后，GitHub Actions 依次执行 lint → 单测 → E2E → 构建，全部通过才发布到 GitHub Pages。另有每 6 小时对线上站点跑冒烟测试的拨测工作流（失败邮件通知），以及每月 3 日自动重跑数据管道、有变更时自动开 PR 的工作流。
 
 ## 🔢 数据与口径
 
 - 页面上的"今日 / 今年"数字是**模型推演值**：以世界银行年度率为速率、从当日零点 / 年初起积分
-- 时间轴回放（1950 → 2024）使用 **UN WPP 真实历史估计**（经 Our World in Data 整理）：回放时世界人口与出生/死速率为该年真实估计值，"今日"按该年速率与当日时钟比例折算；国家详情卡仍为世界银行 2024 数据
-- 世界人口基数取各国 2024 年中估计值之和（约 81.5 亿），并按 2024 年净增速率推演到当前时刻，与联合国世界人口时钟量级一致
+- 时间轴回放（1950 → 2023）使用 **UN WPP 真实历史估计**（经 Our World in Data 整理）：回放时世界人口与出生/死速率为该年真实估计值，"今日"按该年速率与当日时钟比例折算；国家详情卡仍为世界银行最新数据
+- 世界人口基数取各国最新年中估计值之和，并按最新公布的出生/死亡率（通常比人口晚一年）推演到当前时刻，与联合国世界人口时钟量级一致
 - 死亡原因年度基数来自 WHO Global Health Estimates、UN IGME、UNAIDS、WHO、UNODC 等公开估计，数值为近似值，仅用于可视化展示
 - 所有实时数字均为基于权威年度统计的推演，不代表逐秒真实统计
 
