@@ -5,6 +5,13 @@ import WB from '../data/worldBankData.json'
 const SEC_PER_YEAR = 31557600 // 365.25 天
 const MS_PER_DAY = 86400000
 
+// 世界银行 SP.POP.TOTL 为年中估计: 基数对应数据年份的 7 月 1 日。
+// 用 UTC, 各时区访客同一时刻看到同一个世界人口。
+const midYear = (year) => Date.UTC(year, 6, 1)
+
+// 未注明年份的兜底地区按数据集最新年份处理
+const LATEST_POP_YEAR = Math.max(...Object.values(WB).map((d) => d.populationYear))
+
 // Natural Earth 代码 -> 世界银行代码
 const ISO3_ALIAS = { KOS: 'XKX' }
 
@@ -49,6 +56,7 @@ function buildCountries() {
       nameEn: null,
       nameJa: null,
       population: d.population,
+      populationYear: d.populationYear,
       birthRate: d.birthRate, // ‰/年
       deathRate: d.deathRate, // ‰/年
       dataYear: d.rateYear || d.populationYear,
@@ -135,15 +143,21 @@ export class WorldEngine {
   }
 
   _recomputeWorld() {
-    let pop = 0, bps = 0, dps = 0
+    let pop = 0, bps = 0, dps = 0, popAtRef = 0
+    const refTime = midYear(LATEST_POP_YEAR)
     const list = []
     for (const c of Object.values(this.countries)) {
       pop += c.population
       bps += c.birthsPerSec
       dps += c.deathsPerSec
+      // 各国基数年份可能不同, 先按净增速率统一推到同一参考时刻
+      popAtRef += c.population
+        + (c.birthsPerSec - c.deathsPerSec) * (refTime - midYear(c.populationYear)) / 1000
       list.push(c)
     }
-    this.worldPopulation = pop
+    this.worldPopulation = pop // 各国基数之和(未推演), 用于占比
+    this._popRefTime = refTime
+    this._popAtRef = popAtRef
     this.birthsPerSec = bps
     this.deathsPerSec = dps
     this.netPerSec = bps - dps
@@ -188,6 +202,7 @@ export class WorldEngine {
         this.countries[iso3] = {
           iso3, nameZh: zh, nameEn: en, nameJa: ja,
           population: pop,
+          populationYear: LATEST_POP_YEAR,
           birthRate: this.avgBirthRate, deathRate: this.avgDeathRate,
           dataYear: null,
           birthsPerSec: (pop / 1000) * this.avgBirthRate / SEC_PER_YEAR,
@@ -382,7 +397,8 @@ export class WorldEngine {
     }
     this._cur = {
       at: now,
-      worldPopulation: Math.floor(this.worldPopulation + yearSec * this.netPerSec),
+      // 从数据年份起连续累加, 不随 yearStart 归零, 否则每年元旦会丢掉一整年的净增
+      worldPopulation: Math.floor(this._popAtRef + ((now - this._popRefTime) / 1000) * this.netPerSec),
       birthsYear: Math.floor(yearSec * this.birthsPerSec),
       deathsYear: Math.floor(yearSec * this.deathsPerSec),
       birthsToday: Math.floor(daySec * this.birthsPerSec),
