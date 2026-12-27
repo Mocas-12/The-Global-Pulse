@@ -12,7 +12,7 @@
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev)
 [![Vite](https://img.shields.io/badge/Vite-7-646CFF?logo=vite&logoColor=white)](https://vite.dev)
 [![Three.js](https://img.shields.io/badge/Three.js-183-000?logo=threedotjs&logoColor=white)](https://threejs.org)
-[![Data](https://img.shields.io/badge/Data-World_Bank_2024-00b0ff)](https://data.worldbank.org/)
+[![Data](https://img.shields.io/badge/Data-World_Bank_latest-00b0ff)](https://data.worldbank.org/)
 [![Borders](https://img.shields.io/badge/Borders-Natural_Earth-2affb4)](https://www.naturalearthdata.com/)
 
 **[🌐 Live Preview (GitHub Pages)](https://mocas-12.github.io/The-Global-Pulse/)**
@@ -44,9 +44,9 @@
 - 🌍 **Realistic Earth** — NASA Blue Marble 4K day texture + Black Marble night city lights + cloud layer and atmospheric-scattering glow; public-domain imagery localized, no external network dependency
 - ☀️ **Live day/night terminator** — the subsolar point is computed from real UTC time; custom shaders blend day/night per frame with a warm sunset band and ocean sun glint, so you can see at a glance where it is daytime right now
 - 🗺️ **Real borders** — Natural Earth 110m administrative boundaries, 177 countries/regions rendered precisely with log-scaled population tint and hover highlight
-- 📊 **Real data** — World Bank 2024 population / crude birth rate / crude death rate (SP.POP.TOTL / SP.DYN.CBRT.IN / SP.DYN.CDRT.IN), covering 217 economies
+- 📊 **Real data** — latest World Bank population / crude birth rate / crude death rate (SP.POP.TOTL / SP.DYN.CBRT.IN / SP.DYN.CDRT.IN), covering 217 economies
 - 💓 **Real-time simulation** — global births / deaths / net growth simulated second by second at each country's real rates; pulses land **inside real national borders** as a flash + expanding shockwave ring, clustering toward densely populated real cities
-- ⏳ **Time-axis replay** — driven by the real UN WPP historical series (1950 → 2024, via Our World in Data): scrub or auto-play and the world population, birth/death rates, pulse cadence and country birth rankings follow real history — watch the baby boom and the light bands migrate
+- ⏳ **Time-axis replay** — driven by the real UN WPP historical series (1950 → 2023, via Our World in Data): scrub or auto-play and the world population, birth/death rates, pulse cadence and country birth rankings follow real history — watch the baby boom and the light bands migrate
 - 🔗 **Human touches** — the "since you opened this page" net-growth counter is translated into human scale (classroom / school / cruise ship / city); copy a share link for any selected country that flies straight there on open
 - 🛰 **Live layers** — the ISS live orbit (CelesTrak TLE, solved every second with real altitude and speed), key-free
 - 🎞 **Sensor styles** — number keys 1-4 switch Standard / NVG night vision / FLIR thermal / Noir monochrome (GLSL post-processing, a nod to OSINT views)
@@ -82,7 +82,7 @@ flowchart LR
 ```
 
 1. **Data pipeline**: `scripts/fetch_data.py` downloads the latest Natural Earth border GeoJSON and populated places, pulls all World Bank data since 2015 for the three indicators (taking each country's latest value), plus the UN WPP historical series 1950–2023 via Our World in Data
-2. **Real-time simulation**: with World Bank annual crude birth/death rates as the rate, "today / this year" figures are integrated from local midnight / the start of the year; the world population starts from the sum of each country's mid-2024 estimate (about 8.15 billion) and accumulates net growth continuously from July 1, 2024, so it does not reset at New Year
+2. **Real-time simulation**: with World Bank annual crude birth/death rates as the rate, "today / this year" figures are integrated from local midnight / the start of the year; the world population starts from the sum of each country's latest mid-year estimate and accumulates net growth continuously from July 1 of that data year, so it does not reset at New Year
 3. **Landing-point sampling**: pulse lights are weighted by each country's birth/death rate to pick a country, then a city inside it is picked weighted by urban population with a Gaussian spread (shrinking and retrying when a sample falls outside the border), while a fifth of samples stay uniform to represent rural population
 4. **Rendering & interaction**: globe.gl + three.js are lazy-loaded (`src/engine/globeScene.js`, in parallel with the data download); `src/engine/globeFX.js` provides custom shaders — the subsolar point is computed from UTC in real time via a low-precision astronomical algorithm (±0.01°), blending day/night textures, ocean glint and atmospheric scattering every frame; the day texture renders first, then night lights and clouds fade in; clicking a country flies the camera in and opens a details card
 5. **Generative background music**: Web Audio synthesizes a cheerful music-box bed (four-chord pad + pentatonic plucks) in real time — no audio files at all
@@ -103,7 +103,7 @@ The-Global-Pulse/
 │   ├── engine/globeFX.js    # Visual engine: day/night lighting / atmosphere / clouds / starfield / ripple shaders
 │   ├── engine/globeScene.js # Globe scene: init / intro animation / render loop (lazy-loaded)
 │   ├── audio/audioEngine.js # Web Audio synthesized sound effects
-│   ├── data/worldBankData.json # World Bank 2024 indicators (generated by script)
+│   ├── data/worldBankData.json # Latest World Bank indicators (generated by script)
 │   ├── i18n.js              # Trilingual copy
 │   ├── voice.js             # The page's "voice": turning verse / stillness moment / milestone whispers
 │   ├── humanize.js          # Human-scale translation of session net growth
@@ -143,13 +143,13 @@ npm run dev        # Dev: http://localhost:5173
 | `npm run preview` | Preview the build locally |
 | `python scripts/fetch_data.py` | Re-fetch borders and World Bank data (requires Python 3) |
 
-> After a push to `main`, GitHub Actions runs lint → unit tests → E2E → build and only publishes to GitHub Pages when all pass. A separate workflow smoke-tests the live site every 6 hours (failure notification emails), and another re-runs the data pipeline on the 3rd of every month, opening a PR automatically when the data changes.
+> Every pull request runs the same checks without publishing. After a push to `main`, GitHub Actions runs lint → unit tests → E2E → build and only publishes to GitHub Pages when all pass. A separate workflow smoke-tests the live site every 6 hours (failure notification emails), and another re-runs the data pipeline on the 3rd of every month, opening a PR automatically when the data changes.
 
 ## 🔢 Data & Methodology
 
 - The "today / this year" figures on the page are **model-simulated values**: integrated from local midnight / the start of the year at World Bank annual rates
-- Time-axis replay (1950 → 2024) uses **real UN WPP historical estimates** (via Our World in Data): while replaying, the world population and birth/death rates are that year's real estimates, and "today" is scaled by that year's rates against the current clock time; the country details card remains World Bank 2024 data
-- The world population base is the sum of each country's mid-2024 estimate (about 8.15 billion), extended to the current moment at the 2024 net growth rate, consistent in magnitude with the UN world population clock
+- Time-axis replay (1950 → 2023) uses **real UN WPP historical estimates** (via Our World in Data): while replaying, the world population and birth/death rates are that year's real estimates, and "today" is scaled by that year's rates against the current clock time; the country details card keeps the latest World Bank data
+- The world population base is the sum of each country's latest mid-year estimate, extended to the current moment at the latest published birth/death rates (rates usually lag population by a year), consistent in magnitude with the UN world population clock
 - Annual baselines for causes of death come from public estimates such as WHO Global Health Estimates, UN IGME, UNAIDS, WHO, and UNODC; the values are approximations used for visualization only
 - All real-time figures are simulations based on authoritative annual statistics, not actual second-by-second counts
 

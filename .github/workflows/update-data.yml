@@ -23,6 +23,15 @@ jobs:
         with:
           python-version: '3.12'
       - run: python scripts/fetch_data.py
+      # GITHUB_TOKEN 创建的 PR 不会触发 CI, 所以先在这里验证新数据
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
       - uses: peter-evans/create-pull-request@v7
         with:
           commit-message: 'data: 刷新世界银行人口/出生/死亡数据'
