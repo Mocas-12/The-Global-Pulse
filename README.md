@@ -82,7 +82,7 @@ flowchart LR
 ```
 
 1. **Data pipeline**: `scripts/fetch_data.py` downloads the latest Natural Earth border GeoJSON and populated places, pulls all World Bank data since 2015 for the three indicators (taking each country's latest value), plus the UN WPP historical series 1950–2023 via Our World in Data
-2. **Real-time simulation**: with World Bank annual crude birth/death rates as the rate, "today / this year" figures are integrated from local midnight / the start of the year; the world population base is the sum of each country's 2024 estimate (about 8.21 billion)
+2. **Real-time simulation**: with World Bank annual crude birth/death rates as the rate, "today / this year" figures are integrated from local midnight / the start of the year; the world population starts from the sum of each country's mid-2024 estimate (about 8.15 billion) and accumulates net growth continuously from July 1, 2024, so it does not reset at New Year
 3. **Landing-point sampling**: pulse lights are weighted by each country's birth/death rate to pick a country, then a city inside it is picked weighted by urban population with a Gaussian spread (shrinking and retrying when a sample falls outside the border), while a fifth of samples stay uniform to represent rural population
 4. **Rendering & interaction**: globe.gl + three.js are lazy-loaded (`src/engine/globeScene.js`, in parallel with the data download); `src/engine/globeFX.js` provides custom shaders — the subsolar point is computed from UTC in real time via a low-precision astronomical algorithm (±0.01°), blending day/night textures, ocean glint and atmospheric scattering every frame; the day texture renders first, then night lights and clouds fade in; clicking a country flies the camera in and opens a details card
 5. **Generative background music**: Web Audio synthesizes a cheerful music-box bed (four-chord pad + pentatonic plucks) in real time — no audio files at all
@@ -149,7 +149,7 @@ npm run dev        # Dev: http://localhost:5173
 
 - The "today / this year" figures on the page are **model-simulated values**: integrated from local midnight / the start of the year at World Bank annual rates
 - Time-axis replay (1950 → 2024) uses **real UN WPP historical estimates** (via Our World in Data): while replaying, the world population and birth/death rates are that year's real estimates, and "today" is scaled by that year's rates against the current clock time; the country details card remains World Bank 2024 data
-- The world population base is the sum of each country's 2024 estimate (about 8.21 billion), consistent in magnitude with the UN world population clock
+- The world population base is the sum of each country's mid-2024 estimate (about 8.15 billion), extended to the current moment at the 2024 net growth rate, consistent in magnitude with the UN world population clock
 - Annual baselines for causes of death come from public estimates such as WHO Global Health Estimates, UN IGME, UNAIDS, WHO, and UNODC; the values are approximations used for visualization only
 - All real-time figures are simulations based on authoritative annual statistics, not actual second-by-second counts
 

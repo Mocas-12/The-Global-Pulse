@@ -121,6 +121,10 @@ describe('加权选择 _pick', () => {
   })
 })
 
+// 基数为 2024 年中估计, 从该时刻起按当前净增速率连续累加
+const MID_2024 = Date.UTC(2024, 6, 1)
+const expectedPop = (e) => e.worldPopulation + ((Date.now() - MID_2024) / 1000) * e.netPerSec
+
 describe('时间积分 _tick', () => {
   it('今日/今年读数 = 速率 × 经过秒数', () => {
     vi.useFakeTimers()
@@ -129,7 +133,7 @@ describe('时间积分 _tick', () => {
     const s = e.snapshot()
     expect(s.birthsYear).toBe(Math.floor(s.yearSec * e.birthsPerSec))
     expect(s.birthsToday).toBe(Math.floor(s.daySec * e.birthsPerSec))
-    expect(s.worldPopulation).toBe(Math.floor(e.worldPopulation + s.yearSec * e.netPerSec))
+    expect(Math.abs(s.worldPopulation - expectedPop(e))).toBeLessThan(2)
   })
 
   it('跨天: 日期翻转后 birthsToday 重新从小值累计', () => {
@@ -152,6 +156,31 @@ describe('时间积分 _tick', () => {
     vi.setSystemTime(new Date(2027, 0, 1, 0, 0, 40))
     const s = e._tick()
     expect(s.yearSec).toBeLessThan(120)
+  })
+
+  it.each([2026, 2027, 2028])('跨年: %i 年末到次年元旦, 世界人口连续增长不倒退', (year) => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date(year, 11, 31, 23, 59, 50))
+    const e = new WorldEngine()
+    const before = e.snapshot().worldPopulation
+    vi.setSystemTime(new Date(year + 1, 0, 1, 0, 0, 10))
+    const s = e._tick()
+    expect(s.yearSec).toBe(10) // "今年"读数照常归零
+    expect(Math.abs(s.worldPopulation - before - 20 * e.netPerSec)).toBeLessThanOrEqual(1)
+    // 元旦后新打开页面, 与一直开着的页面读数一致
+    expect(new WorldEngine().snapshot().worldPopulation).toBe(s.worldPopulation)
+  })
+
+  it('各国基数年份不同时, 分别从各自年中起算', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date(2026, 5, 15, 12, 0, 0))
+    const e = new WorldEngine()
+    const before = e.snapshot().worldPopulation
+    const c = e.countries.IND
+    c.populationYear = 2023 // 基数早一年 → 多累加一年(2023-07 至 2024-07 共 366 天)净增
+    e._recomputeWorld()
+    const extra = 366 * 86400 * (c.birthsPerSec - c.deathsPerSec)
+    expect(Math.abs(e._tick().worldPopulation - before - extra)).toBeLessThan(2)
   })
 })
 
@@ -274,6 +303,6 @@ describe('时间轴回放 setSeries / setViewYear', () => {
     e.setViewYear(null)
     const back = e.snapshot()
     expect(back.birthsPerSec).toBeCloseTo(liveBps, 12)
-    expect(back.worldPopulation).toBe(Math.floor(e.worldPopulation + back.yearSec * back.netPerSec))
+    expect(Math.abs(back.worldPopulation - expectedPop(e))).toBeLessThan(2)
   })
 })
